@@ -1,0 +1,31 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node snapshot.mjs",
+  "outputDirectory": "out",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/_next/static/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/_next/image",
+      "has": [{ "type": "query", "key": "url", "value": "https://leszek-payload\\.s3\\.eu-central-1\\.amazonaws\\.com/leszek-payload/(?<plik>[^/]+)" }],
+      "destination": "/_s3/:plik"
+    },
+    {
+      "source": "/_next/image",
+      "has": [{ "type": "query", "key": "url", "value": "/(?<plik>[^/]+)" }],
+      "destination": "/:plik"
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://lizner-564921646873.europe-west1.run.app/:path*"
+    }
+  ]
+}

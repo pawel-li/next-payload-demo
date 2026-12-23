@@ -13,7 +13,8 @@
 #     (tylko gałąź main),
 #  4. budżet 10 zł/mies.; po przekroczeniu usługa budget-cap odłącza płatności,
 #  5. usługę „lizner” ze zmiennymi (MongoDB, Payload, S3) skopiowanymi z
-#     dotychczasowej usługi w projekcie dorabiaj — a potem tamtą usuwa,
+#     dotychczasowej usługi w projekcie dorabiaj (tamta zostaje: korzysta
+#     z niej lizner.pl na Vercelu),
 #  6. mapuje lizner.pl i www.lizner.pl, jeśli domena jest zweryfikowana.
 # Nie wypisuje żadnych tajnych wartości.
 
@@ -153,13 +154,10 @@ fi
 RUN_URL=$(gcloud run services describe "$SERWIS" --region="$REGION" --format='value(status.url)')
 ok "usługa: $RUN_URL"
 
-# Dopiero gdy nowa usługa ma zmienne: sprzątanie w projekcie dorabiaj.
-if gcloud run services describe "$SERWIS" --project="$STARY_PROJEKT" --region="$REGION" >/dev/null 2>&1; then
-  gcloud run services delete "$SERWIS" --project="$STARY_PROJEKT" --region="$REGION" --quiet >/dev/null \
-    && ok "usunięto usługę $SERWIS z projektu $STARY_PROJEKT" || uwaga "nie udało się usunąć $SERWIS z $STARY_PROJEKT"
-  gcloud artifacts docker images delete "$REGION-docker.pkg.dev/$STARY_PROJEKT/web/$SERWIS" --delete-tags --quiet >/dev/null 2>&1 \
-    && ok "usunięto obrazy $SERWIS z projektu $STARY_PROJEKT" || true
-fi
+# Usługi w projekcie dorabiaj ten skrypt NIE usuwa. Działa na niej panel /admin
+# na lizner.pl i z niej tools/vercel/snapshot.mjs pobiera kopię strony. Zanim ją
+# kiedyś skasujesz, zmień adres w tools/vercel (snapshot.mjs i vercel.json).
+ok "usługa $SERWIS w projekcie $STARY_PROJEKT zostaje (korzysta z niej lizner.pl)"
 
 # ── 6. Domena ──────────────────────────────────────────────────────────────
 info "Domena $DOMENA"

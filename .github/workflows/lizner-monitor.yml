@@ -1,0 +1,80 @@
+name: Sprawdzenie strony lizner.pl
+
+# Co 30 minut sprawdza, czy lizner.pl działa.
+#
+# Awaria kończy przebieg błędem, a GitHub wysyła wtedy e-mail „Run failed:
+# Sprawdzenie strony lizner.pl”. Przy dłuższej awarii przypomnienie przychodzi
+# co 6 godzin, nie co pół godziny.
+#
+# Próbny alarm: Actions → Sprawdzenie strony lizner.pl → Run workflow → „proba”.
+
+on:
+  schedule:
+    - cron: '23,53 * * * *'
+  workflow_dispatch:
+    inputs:
+      proba:
+        description: 'Wyślij próbny alarm e-mailem'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['.github/workflows/lizner-monitor.yml']
+
+permissions:
+  actions: read
+
+concurrency:
+  group: lizner-monitor
+
+jobs:
+  strona:
+    name: lizner.pl
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Próbny alarm
+        if: inputs.proba
+        run: |
+          echo "::error title=Próbny alarm::To tylko test. Tak wygląda e-mail, gdy lizner.pl przestanie działać."
+          exit 1
+
+      - name: Sprawdź stronę
+        run: |
+          awaria=()
+          sprawdz() { # adres, tekst, który musi być w odpowiedzi
+            local kod proba
+            for proba in 1 2 3; do
+              kod=$(curl -sSL -o /tmp/odp -w '%{http_code}' --max-time 45 "$1" 2>/tmp/blad) || true
+              if [ "$kod" = 200 ] && grep -qF -- "$2" /tmp/odp; then echo "✓ $1"; return 0; fi
+              echo "  próba $proba: $1 → HTTP ${kod:-brak} $(head -c 200 /tmp/blad)"
+              [ "$proba" = 3 ] || sleep 60
+            done
+            awaria+=("$1 → HTTP ${kod:-brak}")
+          }
+
+          sprawdz https://www.lizner.pl/ 'Lizner.pl'
+          sprawdz https://lizner.pl/kontakt 'Lizner.pl'
+          sprawdz https://lizner.pl/ 'Lizner.pl'
+          # Bez plików JS strona byłaby pusta mimo HTTP 200.
+          skrypt=$(grep -oE '/_next/static/chunks/main-app-[0-9a-f]+\.js' /tmp/odp | head -1 || true)
+          sprawdz "https://lizner.pl${skrypt:-/brak-skryptu-main-app}" 'webpackChunk'
+
+          if [ "${#awaria[@]}" -eq 0 ]; then
+            echo "lizner.pl działa." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          opis=$(printf '%s; ' "${awaria[@]}")
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            od=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+            byl=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/lizner-monitor.yml/runs?event=schedule&status=failure&created=%3E%3D$od&per_page=1" --jq .total_count || echo 0)
+            if [ "${byl:-0}" -gt 0 ]; then
+              echo "::warning title=lizner.pl nadal nie działa::E-mail poszedł w ostatnich 6 godzinach. $opis"
+              exit 0
+            fi
+          fi
+          echo "::error title=lizner.pl nie działa::$opis"
+          exit 1
