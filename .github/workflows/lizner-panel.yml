@@ -1,0 +1,52 @@
+name: Sprawdzenie panelu admina lizner.pl
+
+# Raz dziennie sprawdza panel /admin, czyli usługę „lizner” na Cloud Run
+# w projekcie GCP dorabiaj i jej bazę MongoDB.
+#
+# Gdy panel nie działa, przebieg kończy się błędem i GitHub wysyła e-mail.
+# Publiczna strona działa wtedy dalej: Vercel pokazuje jej statyczną kopię
+# (tools/vercel).
+
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/lizner-panel.yml']
+
+permissions:
+  actions: write # przedłużanie harmonogramów (pierwszy krok)
+
+concurrency:
+  group: lizner-panel
+
+jobs:
+  panel:
+    name: panel admina
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # GitHub wyłącza harmonogramy w publicznym repo po 60 dniach bez zmian.
+      # Ponowne włączenie zeruje ten licznik.
+      - name: Przedłuż harmonogramy
+        run: |
+          for plik in lizner-monitor.yml lizner-panel.yml; do
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$plik/enable" && echo "✓ $plik"
+          done
+
+      - name: Sprawdź panel
+        run: |
+          for proba in 1 2 3; do
+            kod=$(curl -sSL -o /tmp/odp -w '%{http_code}' --max-time 60 https://lizner.pl/api/users/init) || true
+            if [ "$kod" = 200 ] && grep -qF '"initialized"' /tmp/odp; then
+              echo "Panel admina działa." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "próba $proba: HTTP ${kod:-brak}"
+            [ "$proba" = 3 ] || sleep 60
+          done
+          echo "::error title=Panel admina lizner.pl nie działa::HTTP ${kod:-brak}. Sprawdź usługę „lizner” na Cloud Run w projekcie dorabiaj. Publiczna strona działa z kopii na Vercelu."
+          exit 1
