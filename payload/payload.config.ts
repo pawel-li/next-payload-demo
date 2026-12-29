@@ -4,23 +4,26 @@ import { Users } from './collections/Users';
 import { Pages } from './collections/Pages';
 import { MainMenu } from './globals/MainMenu';
 import { cloudStorage } from '@payloadcms/plugin-cloud-storage';
-import { s3Adapter } from '@payloadcms/plugin-cloud-storage/s3';
+import { gcsAdapter } from '@payloadcms/plugin-cloud-storage/gcs';
+import type { Adapter } from '@payloadcms/plugin-cloud-storage/dist/types';
 import { Media } from './collections/Media';
 import nestedDocs from "@payloadcms/plugin-nested-docs";
 
-const adapter = s3Adapter({
-  config: {
-    endpoint: 'https://leszek-payload.s3.eu-central-1.amazonaws.com',
-    region: process.env.S3_REGION,
-    forcePathStyle: true,
-    credentials: {
-      accessKeyId: process.env.S3_ACCESS_KEY_ID as string,
-      secretAccessKey: process.env.S3_SECRET_ACCESS_KEY as string,
-    }
-  },
-  
-  bucket: process.env.NEXT_PUBLIC_S3_BUCKET as string,
-})
+/**
+ * Zdjęcia leżą w publicznym kubełku Google Cloud Storage (projekt dorabiaj).
+ * Na Cloud Run wgrywanie działa bez kluczy: z konta serwisowego usługi.
+ */
+const KUBELEK = process.env.NEXT_PUBLIC_GCS_BUCKET || 'lizner-media';
+
+const gcs = gcsAdapter({ options: {}, bucket: KUBELEK });
+
+const adapter: Adapter = (args) => ({
+  ...gcs(args),
+  // Adres składamy sami: podstrony Next.js dostają atrapę @google-cloud/storage
+  // (alias w webpacku wtyczki), a na niej wbudowane generateURL się wywraca.
+  generateURL: ({ filename, prefix = '' }) =>
+    `https://storage.googleapis.com/${KUBELEK}/${path.posix.join(prefix, filename)}`,
+});
 
 const slugify = (str:string) => str
   .replaceAll(' > ', '/')

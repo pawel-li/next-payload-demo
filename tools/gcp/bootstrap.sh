@@ -12,7 +12,7 @@
 #  3. konta serwisowe i dostęp bez kluczy dla GitHub Actions tego repozytorium
 #     (tylko gałąź main),
 #  4. budżet 10 zł/mies.; po przekroczeniu usługa budget-cap odłącza płatności,
-#  5. usługę „lizner” ze zmiennymi (MongoDB, Payload, S3) skopiowanymi z
+#  5. usługę „lizner” ze zmiennymi (MongoDB, Payload) skopiowanymi z
 #     dotychczasowej usługi w projekcie dorabiaj (tamta zostaje: korzysta
 #     z niej lizner.pl na Vercelu),
 #  6. mapuje lizner.pl i www.lizner.pl, jeśli domena jest zweryfikowana.
