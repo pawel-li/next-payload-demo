@@ -43,17 +43,21 @@ ok "gotowe"
 info "Obraz"
 REJESTR="$REGION-docker.pkg.dev"
 OBRAZ="$REJESTR/$PROJEKT/web/$SERWIS:$(git rev-parse --short=12 HEAD)"
-gcloud auth configure-docker "$REJESTR" --quiet 2>/dev/null
-DOCKER_BUILDKIT=1 docker build \
-  --secret id=mongodb_uri,src="$TMP/mongodb_uri" \
-  --secret id=payload_secret,src="$TMP/payload_secret" \
-  "${ARGI[@]}" -t "$OBRAZ" .
-# Sieć w Cloud Shell potrafi zerwać połączenie w trakcie wysyłania.
-for proba in 1 2 3 4; do
-  docker push --quiet "$OBRAZ" && break
-  [ "$proba" -lt 4 ] || stop "Nie udało się wysłać obrazu — uruchom skrypt jeszcze raz."
-  sleep 5
-done
+if gcloud artifacts docker images describe "$OBRAZ" --project="$PROJEKT" >/dev/null 2>&1; then
+  ok "ta wersja już jest w rejestrze — bez ponownego budowania"
+else
+  gcloud auth configure-docker "$REJESTR" --quiet 2>/dev/null
+  DOCKER_BUILDKIT=1 docker build \
+    --secret id=mongodb_uri,src="$TMP/mongodb_uri" \
+    --secret id=payload_secret,src="$TMP/payload_secret" \
+    "${ARGI[@]}" -t "$OBRAZ" .
+  # Sieć w Cloud Shell potrafi zerwać połączenie w trakcie wysyłania.
+  for proba in 1 2 3 4; do
+    docker push --quiet "$OBRAZ" && break
+    [ "$proba" -lt 4 ] || stop "Nie udało się wysłać obrazu — uruchom skrypt jeszcze raz."
+    sleep 5
+  done
+fi
 ok "$OBRAZ"
 
 info "Wersja próbna (bez ruchu)"
