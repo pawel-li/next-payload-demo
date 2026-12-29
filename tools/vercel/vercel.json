@@ -15,8 +15,8 @@
   "rewrites": [
     {
       "source": "/_next/image",
-      "has": [{ "type": "query", "key": "url", "value": "https://leszek-payload\\.s3\\.eu-central-1\\.amazonaws\\.com/leszek-payload/(?<plik>[^/]+)" }],
-      "destination": "/_s3/:plik"
+      "has": [{ "type": "query", "key": "url", "value": "https://storage\\.googleapis\\.com/lizner-media/(?<plik>[^/]+)" }],
+      "destination": "/_media/:plik"
     },
     {
       "source": "/_next/image",

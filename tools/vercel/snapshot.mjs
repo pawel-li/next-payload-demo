@@ -21,7 +21,8 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const ZRODLO = (process.env.LIZNER_ZRODLO || 'https://lizner-564921646873.europe-west1.run.app').replace(/\/$/, '');
-const S3 = 'https://leszek-payload.s3.eu-central-1.amazonaws.com/leszek-payload/';
+/** Publiczny kubełek ze zdjęciami (projekt GCP dorabiaj). */
+const KUBELEK = 'https://storage.googleapis.com/lizner-media/';
 const WYNIK = path.resolve('out');
 
 /** Te podstrony muszą istnieć; pozostałe skrypt znajduje sam. */
@@ -112,7 +113,7 @@ async function main() {
     wszystkie(dane, /"\d+:([^"]+?-[0-9a-f]{16})"/g).forEach((x) => skrypty.add(x));
     wszystkie(dane, /\/_next\/static\/chunks\/([^"'\s]+?)\.js/g).forEach((x) => skrypty.add(x));
     wszystkie(dane, /static\/css\/([0-9a-f]+)\.css/g).forEach((x) => style.add(x));
-    wszystkie(dane, /https:\/\/leszek-payload\.s3\.eu-central-1\.amazonaws\.com\/leszek-payload\/([^"\\\s?/]+)/g).forEach((x) => zdjecia.add(x));
+    wszystkie(dane, /https:\/\/storage\.googleapis\.com\/lizner-media\/([^"\\\s?/]+)/g).forEach((x) => zdjecia.add(x));
 
     for (const slug of wszystkie(dane, /"slug":"([a-z0-9][a-z0-9/-]*)"/g)) {
       const nowa = `/${slug}`;
@@ -124,6 +125,7 @@ async function main() {
   }
 
   if (!skrypty.size || !style.size) throw new Error('Nie znalazłem plików JS lub CSS strony.');
+  if (!zdjecia.size) throw new Error(`Nie znalazłem zdjęć z ${KUBELEK} — źródło podaje inne adresy?`);
 
   const bledy = await pobierzWszystkie([
     ...PLIKI_PUBLICZNE.map((x) => ({ adres: ZRODLO + x, plik: x.slice(1) })),
@@ -133,7 +135,7 @@ async function main() {
   if (bledy.length) throw new Error(`Brakuje plików strony:\n${bledy.join('\n')}`);
 
   // Pojedyncze brakujące zdjęcie nie blokuje wdrożenia, większa liczba tak.
-  const bledyZdjec = await pobierzWszystkie([...zdjecia].map((x) => ({ adres: S3 + x, plik: `_s3/${decodeURIComponent(x)}` })));
+  const bledyZdjec = await pobierzWszystkie([...zdjecia].map((x) => ({ adres: KUBELEK + x, plik: `_media/${decodeURIComponent(x)}` })));
   bledyZdjec.forEach((x) => console.warn(`! zdjęcie: ${x}`));
   if (bledyZdjec.length > 3) throw new Error(`Nie udało się pobrać zdjęć: ${bledyZdjec.length} z ${zdjecia.size}.`);
 

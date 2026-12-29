@@ -14,9 +14,8 @@ const nextConfig = withPayload({
       'localhost',
       'next-payload-demo-2dafcxu2f-pawel-li.vercel.app',
       'https://nextjs-vercel.payloadcms.com',
-      'leszek-payload.s3.eu-central-1.amazonaws.com',
+      'storage.googleapis.com',
       process.env.NEXT_PUBLIC_APP_URL,
-      process.env.NEXT_PUBLIC_S3_ENDPOINT
     ],
   },
 }, {

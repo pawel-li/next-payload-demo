@@ -10,7 +10,7 @@ To develop with this package locally, make sure you have the following required 
 
 1. MongoDB
 2. Node + NPM / Yarn
-3. An S3 bucket to store media
+3. A Google Cloud Storage bucket to store media (sign in with `gcloud auth application-default login`)
 
 ### Getting started
 
@@ -25,4 +25,4 @@ From there, you can visit your admin panel via navigating to `http://localhost:3
 
 ### Deploying to Vercel
 
-The only thing you need to do to deploy to Vercel is to ensure that you have a Mongo Atlas database connection string and an S3 bucket available. Fill out the same environment variables that are shown in the `.env.example` with your own values, and then you're good to go!
+The only thing you need to do to deploy to Vercel is to ensure that you have a Mongo Atlas database connection string and a Google Cloud Storage bucket available. Fill out the same environment variables that are shown in the `.env.example` with your own values, and then you're good to go!
