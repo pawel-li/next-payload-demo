@@ -48,7 +48,12 @@ DOCKER_BUILDKIT=1 docker build \
   --secret id=mongodb_uri,src="$TMP/mongodb_uri" \
   --secret id=payload_secret,src="$TMP/payload_secret" \
   "${ARGI[@]}" -t "$OBRAZ" .
-docker push --quiet "$OBRAZ"
+# Sieć w Cloud Shell potrafi zerwać połączenie w trakcie wysyłania.
+for proba in 1 2 3 4; do
+  docker push --quiet "$OBRAZ" && break
+  [ "$proba" -lt 4 ] || stop "Nie udało się wysłać obrazu — uruchom skrypt jeszcze raz."
+  sleep 5
+done
 ok "$OBRAZ"
 
 info "Wersja próbna (bez ruchu)"
