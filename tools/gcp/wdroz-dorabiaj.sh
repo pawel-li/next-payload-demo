@@ -64,9 +64,10 @@ PROBA=$(run services describe "$SERWIS" --format=json | jq -r '.status.traffic[]
 ok "$PROBA"
 
 info "Sprawdzenie"
-kod() { curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$1" || true; }
+pobierz() { curl -s --max-time 90 --retry 4 --retry-all-errors "$@" || true; }
+kod() { pobierz -o /dev/null -w '%{http_code}' "$1"; }
 [ "$(kod "$PROBA/admin")" = 200 ] || stop "Panel /admin nie odpowiada pod $PROBA — ruch zostaje na poprzedniej wersji."
-curl -s --max-time 90 "$PROBA/zaufali-nam" > "$TMP/zaufali.html"
+pobierz "$PROBA/zaufali-nam" > "$TMP/zaufali.html"
 ! grep -q 'amazonaws\.com' "$TMP/zaufali.html" || stop "Strona nadal podaje adresy AWS — ruch zostaje na poprzedniej wersji."
 grep -oE "${ADRES_ZDJEC//./\\.}[^\"\\\\ ?&]+" "$TMP/zaufali.html" | sort -u > "$TMP/zdjecia" || true
 ILE=$(wc -l < "$TMP/zdjecia")
